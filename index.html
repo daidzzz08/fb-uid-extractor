@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FB UID Extractor | Clean & Fast</title>
+    
+    <!-- Fonts: Inter for Apple/Vercel Vibe -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons: Phosphor -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Tailwind CSS (Vercel styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    boxShadow: {
+                        'apple': '0 4px 24px -6px rgba(0, 0, 0, 0.08), 0 0 1px 0 rgba(0,0,0,0.1)',
+                        'apple-hover': '0 10px 32px -8px rgba(0, 0, 0, 0.12), 0 0 1px 0 rgba(0,0,0,0.1)'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #FAFAFA;
+            background-image: radial-gradient(#E5E7EB 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        
+        /* Custom scrollbar for textareas */
+        textarea::-webkit-scrollbar {
+            width: 8px;
+        }
+        textarea::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        textarea::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        textarea::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .toast-enter {
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Header -->
+    <header class="w-full max-w-5xl mx-auto pt-12 pb-8 px-6">
+        <div class="flex items-center gap-3 mb-2">
+            <div class="bg-black text-white p-2 rounded-xl shadow-sm">
+                <i class="ph ph-magnet text-xl"></i>
+            </div>
+            <h1 class="text-2xl font-semibold tracking-tight">FB UID Extractor</h1>
+        </div>
+        <p class="text-slate-500 text-sm">Trích xuất, lọc trùng và phân loại UID (Số / Tên) từ Facebook URLs. Vercel Style Design.</p>
+    </header>
+
+    <!-- Main Content -->
+    <main class="w-full max-w-5xl mx-auto px-6 flex-1 flex flex-col gap-6 pb-12">
+        
+        <!-- Input Section -->
+        <section class="glass-panel shadow-apple rounded-3xl p-6 transition-shadow duration-300 hover:shadow-apple-hover">
+            <div class="flex justify-between items-center mb-4">
+                <label for="inputUrls" class="font-medium flex items-center gap-2">
+                    <i class="ph ph-link text-slate-400"></i> Nhập danh sách Link Facebook
+                </label>
+                <button onclick="clearInput()" class="text-xs text-slate-400 hover:text-black transition-colors flex items-center gap-1">
+                    <i class="ph ph-trash"></i> Xóa rỗng
+                </button>
+            </div>
+            <textarea id="inputUrls" rows="6" 
+                class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all placeholder:text-slate-400 resize-y"
+                placeholder="Dán các link vào đây. Mỗi link 1 dòng...&#10;https://www.facebook.com/Nguyendieu6651/posts/...&#10;https://www.facebook.com/permalink.php?id=61560566243586..."></textarea>
+            
+            <div class="mt-5 flex items-center justify-between">
+                <p id="statsInfo" class="text-xs text-slate-500 hidden">
+                    Đã xử lý: <span id="statTotal" class="font-semibold text-slate-800">0</span> links. Lọc trùng: <span id="statUnique" class="font-semibold text-green-600">0</span> UIDs.
+                </p>
+                <div class="ml-auto flex gap-3">
+                    <button onclick="processLinks()" class="bg-black text-white px-6 py-2.5 rounded-full font-medium text-sm hover:bg-slate-800 active:scale-95 transition-all shadow-sm flex items-center gap-2">
+                        <i class="ph ph-magic-wand"></i> Xử lý & Phân loại
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Output Section -->
+        <section id="outputSection" class="grid grid-cols-1 md:grid-cols-2 gap-6 hidden">
+            
+            <!-- Column 1: Numeric IDs -->
+            <div class="glass-panel shadow-apple rounded-3xl p-6 flex flex-col gap-5 h-auto">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                        <h2 class="font-medium text-sm">UID Dạng Số (Numeric)</h2>
+                    </div>
+                    <span id="numericCountBadge" class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full font-semibold border border-blue-100">0</span>
+                </div>
+
+                <!-- Full Links -->
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Full Links</span>
+                    <textarea id="outputNumericLinks" readonly rows="4"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono text-slate-700 focus:outline-none resize-none"
+                        placeholder="Không có dữ liệu..."></textarea>
+                    <button onclick="copyData('outputNumericLinks')" class="w-full bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-medium text-xs hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm">
+                        <i class="ph ph-link"></i> Copy Numeric Links
+                    </button>
+                </div>
+
+                <hr class="border-slate-200 border-dashed">
+
+                <!-- Raw UIDs -->
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Raw UIDs</span>
+                    <textarea id="outputNumericUids" readonly rows="4"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono text-slate-700 focus:outline-none resize-none"
+                        placeholder="Không có dữ liệu..."></textarea>
+                    <button onclick="copyData('outputNumericUids')" class="w-full bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-medium text-xs hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm">
+                        <i class="ph ph-hash"></i> Copy Numeric UIDs
+                    </button>
+                </div>
+            </div>
+
+            <!-- Column 2: Named IDs -->
+            <div class="glass-panel shadow-apple rounded-3xl p-6 flex flex-col gap-5 h-auto">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <div class="w-2 h-2 rounded-full bg-purple-500"></div>
+                        <h2 class="font-medium text-sm">UID Dạng Tên (Named)</h2>
+                    </div>
+                    <span id="namedCountBadge" class="bg-purple-50 text-purple-700 text-xs px-2.5 py-1 rounded-full font-semibold border border-purple-100">0</span>
+                </div>
+
+                <!-- Full Links -->
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Full Links</span>
+                    <textarea id="outputNamedLinks" readonly rows="4"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono text-slate-700 focus:outline-none resize-none"
+                        placeholder="Không có dữ liệu..."></textarea>
+                    <button onclick="copyData('outputNamedLinks')" class="w-full bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-medium text-xs hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm">
+                        <i class="ph ph-link"></i> Copy Named Links
+                    </button>
+                </div>
+
+                <hr class="border-slate-200 border-dashed">
+
+                <!-- Raw UIDs -->
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Raw UIDs</span>
+                    <textarea id="outputNamedUids" readonly rows="4"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono text-slate-700 focus:outline-none resize-none"
+                        placeholder="Không có dữ liệu..."></textarea>
+                    <button onclick="copyData('outputNamedUids')" class="w-full bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-medium text-xs hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm">
+                        <i class="ph ph-text-t"></i> Copy Named UIDs
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-full text-sm font-medium shadow-2xl flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none z-50">
+        <i class="ph-fill ph-check-circle text-green-400 text-lg"></i>
+        <span id="toastMsg">Đã copy vào clipboard!</span>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        /**
+         * Core Function: Trích xuất UID/Slug từ Facebook URL
+         * @param {string} urlStr - Chuỗi URL cần xử lý
+         * @returns {string|null} - UID/Slug hoặc null nếu không hợp lệ
+         */
+        function extractFbUid(urlStr) {
+            try {
+                if (!urlStr || urlStr.trim() === '') return null;
+                
+                // Chuẩn hóa URL để parser không lỗi
+                let cleanUrlStr = urlStr.trim();
+                if (!cleanUrlStr.startsWith('http')) {
+                    cleanUrlStr = 'https://' + cleanUrlStr;
+                }
+
+                const url = new URL(cleanUrlStr);
+                
+                // Validate domain
+                if (!url.hostname.includes('facebook.com') && !url.hostname.includes('fb.com')) {
+                    return null;
+                }
+
+                // 1. Trường hợp phổ biến 1: ID nằm trong Query Params (Vd: permalink.php?id=..., profile.php?id=...)
+                if (url.searchParams.has('id')) {
+                    return url.searchParams.get('id');
+                }
+
+                // 2. Trường hợp phổ biến 2: ID nằm trong cấu trúc Path (Vd: /Nguyendieu6651/posts/...)
+                const pathParts = url.pathname.split('/').filter(p => p.length > 0);
+                if (pathParts.length > 0) {
+                    const firstPart = pathParts[0];
+                    
+                    // Ignore các system path của facebook
+                    const ignorePaths = [
+                        'permalink.php', 'story.php', 'share.php', 'login.php', 
+                        'groups', 'events', 'watch', 'gaming', 'pages', 'profile.php'
+                    ];
+
+                    if (!ignorePaths.includes(firstPart)) {
+                        return firstPart; // Chính là slug/UID
+                    }
+                }
+            } catch (error) {
+                // Fallback dùng Regex nếu URL parsing thất bại
+                const idMatch = urlStr.match(/[?&]id=(\d+)/);
+                if (idMatch) return idMatch[1];
+            }
+            return null;
+        }
+
+        /**
+         * Xử lý luồng chính khi nhấn nút
+         */
+        function processLinks() {
+            const rawText = document.getElementById('inputUrls').value;
+            const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            
+            if (lines.length === 0) {
+                showToast("Vui lòng nhập link vào ô trống!", "warning");
+                return;
+            }
+
+            const numericUids = new Set();
+            const namedUids = new Set();
+            let processedCount = 0;
+
+            lines.forEach(line => {
+                const uid = extractFbUid(line);
+                if (uid) {
+                    processedCount++;
+                    // Check nếu uid chỉ chứa toàn số
+                    if (/^\d+$/.test(uid)) {
+                        numericUids.add(uid);
+                    } else {
+                        namedUids.add(uid);
+                    }
+                }
+            });
+
+            // Hiển thị Output
+            document.getElementById('outputSection').classList.remove('hidden');
+            document.getElementById('outputSection').classList.add('toast-enter');
+
+            // Format mảng
+            const BASE_FB_URL = "https://www.facebook.com/";
+            
+            const numericResultLinks = Array.from(numericUids).map(id => BASE_FB_URL + id).join('\n');
+            const numericResultUids = Array.from(numericUids).join('\n');
+            
+            const namedResultLinks = Array.from(namedUids).map(id => BASE_FB_URL + id).join('\n');
+            const namedResultUids = Array.from(namedUids).join('\n');
+
+            // Update DOM Numeric
+            document.getElementById('outputNumericLinks').value = numericResultLinks;
+            document.getElementById('outputNumericUids').value = numericResultUids;
+            document.getElementById('numericCountBadge').innerText = numericUids.size;
+
+            // Update DOM Named
+            document.getElementById('outputNamedLinks').value = namedResultLinks;
+            document.getElementById('outputNamedUids').value = namedResultUids;
+            document.getElementById('namedCountBadge').innerText = namedUids.size;
+
+            // Stats
+            const totalUnique = numericUids.size + namedUids.size;
+            document.getElementById('statsInfo').classList.remove('hidden');
+            document.getElementById('statTotal').innerText = lines.length;
+            document.getElementById('statUnique').innerText = totalUnique;
+
+            showToast("Đã xử lý và lọc trùng xong!");
+        }
+
+        /**
+         * Copy Data helper
+         */
+        function copyData(elementId) {
+            const textarea = document.getElementById(elementId);
+            if (!textarea.value) {
+                showToast("Không có dữ liệu để copy!", "warning");
+                return;
+            }
+            
+            // Fallback for iframe / standard clipboard
+            textarea.select();
+            textarea.setSelectionRange(0, 99999); // Mobile
+            
+            try {
+                document.execCommand('copy');
+                showToast("Đã copy thành công!");
+                textarea.blur(); // Bỏ focus
+            } catch (err) {
+                showToast("Copy thất bại!", "warning");
+            }
+        }
+
+        /**
+         * Clear input
+         */
+        function clearInput() {
+            document.getElementById('inputUrls').value = '';
+            document.getElementById('statsInfo').classList.add('hidden');
+            document.getElementById('inputUrls').focus();
+        }
+
+        /**
+         * Toast System
+         */
+        let toastTimeout;
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMsg');
+            const icon = toast.querySelector('i');
+
+            msgEl.innerText = message;
+            
+            if (type === "warning") {
+                icon.className = "ph-fill ph-warning-circle text-yellow-400 text-lg";
+            } else {
+                icon.className = "ph-fill ph-check-circle text-green-400 text-lg";
+            }
+
+            toast.style.opacity = '1';
+            toast.style.pointerEvents = 'auto';
+            toast.classList.add('toast-enter');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.pointerEvents = 'none';
+                toast.classList.remove('toast-enter');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
